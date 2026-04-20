@@ -1,0 +1,514 @@
+#esa-shortcuts-modal-root,
+#esa-shortcuts-action-button,
+#esa-shortcuts-floating-action {
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.esa-shortcuts-nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esa-shortcuts-inline-action,
+.esa-shortcuts-floating-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(60, 74, 96, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: rgba(60, 74, 96, 0.82);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.esa-shortcuts-inline-action i,
+.esa-shortcuts-floating-action i {
+  pointer-events: none;
+}
+
+.esa-shortcuts-inline-action.is-saved,
+.esa-shortcuts-floating-action.is-saved {
+  border-color: #0a9b94;
+  background: #0a9b94;
+  color: #fff;
+}
+
+.esa-shortcuts-inline-action:hover,
+.esa-shortcuts-inline-action:focus,
+.esa-shortcuts-floating-action:hover,
+.esa-shortcuts-floating-action:focus {
+  background: #fff;
+  color: #3c4a60;
+  text-decoration: none;
+}
+
+.esa-shortcuts-inline-action.is-saved:hover,
+.esa-shortcuts-inline-action.is-saved:focus,
+.esa-shortcuts-floating-action.is-saved:hover,
+.esa-shortcuts-floating-action.is-saved:focus {
+  background: #087f79;
+  color: #fff;
+}
+
+.layout-post__header .post-title > .esa-shortcuts-inline-action {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.category-heading__button-wrapper > .esa-shortcuts-inline-action {
+  margin-left: 8px;
+}
+
+.search__sort-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search__sort-block > .esa-shortcuts-inline-action {
+  margin-left: 8px;
+}
+
+.esa-shortcuts-floating-action {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483644;
+  box-shadow: 0 4px 14px rgba(60, 74, 96, 0.08);
+}
+
+.esa-shortcuts-modal-root {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483646;
+}
+
+.esa-shortcuts-modal-root.is-open {
+  display: flex;
+}
+
+.esa-shortcuts-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(60, 74, 96, 0.22);
+}
+
+.esa-shortcuts-modal {
+  position: relative;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  background: #fff;
+  padding: 18px;
+  box-shadow: 0 12px 30px rgba(60, 74, 96, 0.12);
+}
+
+.esa-shortcuts-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.esa-shortcuts-modal-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #3c4a60;
+}
+
+.esa-shortcuts-close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(60, 74, 96, 0.16);
+  border-radius: 6px;
+  background: #fff;
+  color: rgba(60, 74, 96, 0.72);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.esa-shortcuts-close:hover,
+.esa-shortcuts-close:focus {
+  color: #3c4a60;
+}
+
+.esa-shortcuts-form {
+  display: grid;
+  gap: 14px;
+}
+
+.esa-shortcuts-field,
+.esa-shortcuts-fieldset {
+  display: grid;
+  gap: 6px;
+}
+
+.esa-shortcuts-field span,
+.esa-shortcuts-fieldset legend {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(60, 74, 96, 0.78);
+}
+
+.esa-shortcuts-field input {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  color: #3c4a60;
+}
+
+.esa-shortcuts-field input[readonly] {
+  background: #f7f8fa;
+  color: rgba(60, 74, 96, 0.68);
+}
+
+.esa-shortcuts-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(60, 74, 96, 0.7);
+}
+
+.esa-shortcuts-preview-label {
+  font-weight: 700;
+}
+
+.esa-shortcuts-preview-frame {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 1px dashed rgba(60, 74, 96, 0.2);
+  border-radius: 6px;
+  background: #fff;
+  color: rgba(60, 74, 96, 0.82);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.esa-shortcuts-preview-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.esa-shortcuts-preview-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.esa-shortcuts-preview-warning {
+  color: #c57300;
+}
+
+.esa-shortcuts-preview-warning[hidden] {
+  display: none;
+}
+
+.esa-shortcuts-nav-label {
+  display: block;
+  max-width: 100%;
+}
+
+.esa-shortcuts-nav-manage {
+  opacity: 0.7;
+}
+
+.esa-shortcuts-nav-manage:hover {
+  opacity: 1;
+}
+
+.esa-shortcuts-manage-list {
+  list-style: none;
+  margin: 0 0 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.esa-shortcuts-manage-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(60, 74, 96, 0.12);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.esa-shortcuts-manage-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: #3c4a60;
+  text-decoration: none;
+}
+
+.esa-shortcuts-manage-link:hover strong {
+  text-decoration: underline;
+}
+
+.esa-shortcuts-manage-icon {
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+  color: rgba(60, 74, 96, 0.7);
+}
+
+.esa-shortcuts-manage-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.esa-shortcuts-manage-text strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esa-shortcuts-manage-text small {
+  font-size: 11px;
+  color: rgba(60, 74, 96, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esa-shortcuts-manage-kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(60, 74, 96, 0.08);
+  font-weight: 700;
+}
+
+.esa-shortcuts-manage-delete {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(200, 60, 60, 0.22);
+  border-radius: 6px;
+  background: #fff;
+  color: #c43c3c;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.esa-shortcuts-manage-delete:hover,
+.esa-shortcuts-manage-delete:focus {
+  background: #c43c3c;
+  color: #fff;
+}
+
+.esa-shortcuts-manage-reorder {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.esa-shortcuts-manage-move {
+  width: 24px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgba(60, 74, 96, 0.16);
+  border-radius: 4px;
+  background: #fff;
+  color: rgba(60, 74, 96, 0.7);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.esa-shortcuts-manage-move:hover:not(:disabled),
+.esa-shortcuts-manage-move:focus:not(:disabled) {
+  background: rgba(60, 74, 96, 0.08);
+  color: #3c4a60;
+}
+
+.esa-shortcuts-manage-move:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.esa-shortcuts-manage-empty {
+  margin: 0 0 12px 0;
+  padding: 16px;
+  text-align: center;
+  color: rgba(60, 74, 96, 0.6);
+  font-size: 13px;
+}
+
+.esa-shortcuts-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.esa-shortcuts-icon-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.esa-shortcuts-icon-grid-primary,
+.esa-shortcuts-icon-grid-extras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.esa-shortcuts-icon-grid-extras {
+  display: none;
+}
+
+.esa-shortcuts-icon-grid-extras.is-expanded {
+  display: grid;
+}
+
+.esa-shortcuts-icon-toggle {
+  align-self: center;
+  padding: 6px 14px;
+  border: 1px solid rgba(60, 74, 96, 0.18);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(60, 74, 96, 0.72);
+  cursor: pointer;
+}
+
+.esa-shortcuts-icon-toggle:hover,
+.esa-shortcuts-icon-toggle:focus {
+  background: rgba(60, 74, 96, 0.06);
+  color: #3c4a60;
+}
+
+.esa-shortcuts-icon-option {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.esa-shortcuts-icon-option input {
+  display: none;
+}
+
+.esa-shortcuts-icon-option:has(input:checked) {
+  border-color: rgba(10, 155, 148, 0.45);
+  background: #f6fbfb;
+}
+
+.esa-shortcuts-icon-option-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: rgba(60, 74, 96, 0.8);
+}
+
+.esa-shortcuts-icon-option-preview svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.esa-shortcuts-icon-option-preview i {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.esa-shortcuts-icon-option-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(60, 74, 96, 0.72);
+}
+
+.esa-shortcuts-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.esa-shortcuts-primary,
+.esa-shortcuts-secondary {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.esa-shortcuts-primary {
+  border: 1px solid rgba(10, 155, 148, 0.5);
+  background: #0a9b94;
+  color: #fff;
+}
+
+.esa-shortcuts-primary:hover,
+.esa-shortcuts-primary:focus {
+  background: #0b8b84;
+}
+
+.esa-shortcuts-secondary {
+  border: 1px solid rgba(60, 74, 96, 0.18);
+  background: #fff;
+  color: rgba(60, 74, 96, 0.78);
+}
+
+@media (max-width: 899px) {
+  .esa-shortcuts-inline-action {
+    width: 32px;
+    height: 32px;
+  }
+
+  .esa-shortcuts-modal {
+    width: calc(100vw - 20px);
+    padding: 14px;
+  }
+
+  .esa-shortcuts-icon-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

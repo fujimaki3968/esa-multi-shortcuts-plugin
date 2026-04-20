@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>esa マルチショートカット</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div>
+          <p class="popup-eyebrow">Chrome 拡張機能</p>
+          <h1>esa マルチショートカット</h1>
+        </div>
+        <p class="popup-caption">保存済みリンクの編集、削除、並び替えができます。</p>
+      </header>
+
+      <section class="popup-controls">
+        <label class="popup-field">
+          <span>チーム</span>
+          <select id="teamSelect"></select>
+        </label>
+      </section>
+
+      <section id="emptyState" class="popup-empty" hidden>
+        <p>ショートカットはまだありません。esa のページを開いて「ショートカットを追加」から保存してください。</p>
+      </section>
+
+      <section id="listSection" class="popup-list-section" hidden>
+        <ul id="shortcutList" class="popup-list"></ul>
+      </section>
+
+      <section id="editorSection" class="popup-editor" hidden>
+        <div class="popup-editor-header">
+          <h2 id="editorTitle">ショートカットを編集</h2>
+          <button id="cancelEditButton" class="popup-ghost" type="button">キャンセル</button>
+        </div>
+        <form id="editorForm" class="popup-form">
+          <input type="hidden" name="shortcutId">
+          <label class="popup-field">
+            <span>名前</span>
+            <input name="title" maxlength="60" required>
+          </label>
+          <label class="popup-field">
+            <span>URL</span>
+            <input name="url" readonly>
+          </label>
+          <fieldset class="popup-fieldset">
+            <legend>アイコン</legend>
+            <div id="iconGrid" class="popup-icon-grid"></div>
+          </fieldset>
+          <div class="popup-form-actions">
+            <button class="popup-secondary" type="button" id="deleteButton">削除</button>
+            <button class="popup-primary" type="submit">保存</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script src="../shared/common.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
