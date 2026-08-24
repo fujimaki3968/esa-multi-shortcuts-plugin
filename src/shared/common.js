@@ -1,6 +1,12 @@
 (function initEsaShortcutCommon(global) {
   const STORAGE_KEY = "shortcutsByTeam";
   const DEFAULT_ICON_KEY = "home";
+  const ICON_TYPE = {
+    preset: "preset",
+    text: "text"
+  };
+  const MAX_ICON_TEXT_LENGTH = 3;
+  const TEXT_ICON_KEY = "__text__";
   const SHORTCUT_KIND = {
     page: "page",
     category: "category",
@@ -266,6 +272,74 @@
     return String(fallback || "ショートカット").slice(0, 60);
   }
 
+  function cleanIconText(input) {
+    return String(input || "")
+      .normalize("NFC")
+      .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+      .replace(/\s+/gu, "")
+      .trim();
+  }
+
+  function splitIconText(input) {
+    const value = cleanIconText(input);
+    if (!value) {
+      return [];
+    }
+    if (typeof Intl.Segmenter === "function") {
+      const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+      return [...segmenter.segment(value)].map((segment) => segment.segment);
+    }
+    return Array.from(value);
+  }
+
+  function getIconTextLength(input) {
+    return splitIconText(input).length;
+  }
+
+  function normalizeIconText(input) {
+    return splitIconText(input).slice(0, MAX_ICON_TEXT_LENGTH).join("");
+  }
+
+  function getShortcutIcon(shortcut) {
+    const iconText = normalizeIconText(shortcut?.iconText);
+    if (shortcut?.iconType === ICON_TYPE.text && iconText) {
+      return {
+        type: ICON_TYPE.text,
+        key: "",
+        text: iconText,
+        textLength: getIconTextLength(iconText),
+        label: iconText,
+        svg: ""
+      };
+    }
+    const icon = getIcon(shortcut?.iconKey);
+    return {
+      type: ICON_TYPE.preset,
+      key: icon.key,
+      text: "",
+      textLength: 0,
+      label: icon.label,
+      svg: icon.svg
+    };
+  }
+
+  function escapeHtml(value) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function renderShortcutIcon(shortcut) {
+    const icon = getShortcutIcon(shortcut);
+    if (icon.type === ICON_TYPE.text) {
+      return `<span class="esa-shortcuts-text-icon" data-icon-length="${icon.textLength}" aria-hidden="true">${escapeHtml(icon.text)}</span>`;
+    }
+    return icon.svg;
+  }
+
   function nowIso() {
     return new Date().toISOString();
   }
@@ -284,7 +358,7 @@
   }
 
   function normalizeShortcut(shortcut, index, team) {
-    const icon = getIcon(shortcut.iconKey);
+    const shortcutIcon = getShortcutIcon(shortcut);
     const kind = inferShortcutKind(shortcut);
     const targetPath = kind === SHORTCUT_KIND.category
       ? normalizeHashPath(shortcut.targetPath || getCategoryPathFromUrl(shortcut.url || ""))
@@ -320,7 +394,9 @@
       searchQuery,
       url,
       title: sanitizeTitle(shortcut.title, "ショートカット"),
-      iconKey: icon.key,
+      iconType: shortcutIcon.type,
+      iconKey: shortcutIcon.key,
+      iconText: shortcutIcon.text,
       order: Number.isFinite(shortcut.order) ? shortcut.order : index,
       createdAt: shortcut.createdAt || nowIso(),
       updatedAt: shortcut.updatedAt || shortcut.createdAt || nowIso()
@@ -385,7 +461,7 @@
     const all = await getAllShortcutsByTeam();
     const list = all[team] ? [...all[team]] : [];
     const title = sanitizeTitle(draft.title, draft.fallbackTitle || "ショートカット");
-    const icon = getIcon(draft.iconKey);
+    const shortcutIcon = getShortcutIcon(draft);
     const timestamp = nowIso();
     const kind = draft.kind === SHORTCUT_KIND.category
       ? SHORTCUT_KIND.category
@@ -428,7 +504,9 @@
         searchQuery,
         url: normalizedUrl,
         title,
-        iconKey: icon.key,
+        iconType: shortcutIcon.type,
+        iconKey: shortcutIcon.key,
+        iconText: shortcutIcon.text,
         updatedAt: timestamp
       };
     } else {
@@ -445,7 +523,9 @@
             searchQuery,
             url: normalizedUrl,
             title,
-            iconKey: icon.key,
+            iconType: shortcutIcon.type,
+            iconKey: shortcutIcon.key,
+            iconText: shortcutIcon.text,
             order: maxOrder + 1,
             createdAt: timestamp,
             updatedAt: timestamp
@@ -517,7 +597,11 @@
     getSearchQueryFromUrl,
     STORAGE_KEY,
     DEFAULT_ICON_KEY,
+    ICON_TYPE,
     ICONS,
+    MAX_ICON_TEXT_LENGTH,
+    TEXT_ICON_KEY,
+    cleanIconText,
     createId,
     deleteShortcut,
     findMatchingShortcut,
@@ -525,16 +609,20 @@
     getCategoryPathFromUrl,
     getAllShortcutsByTeam,
     getIcon,
+    getIconTextLength,
     getPostNumberFromUrl,
     getShortcutDisplayTarget,
     getShortcutMatchKey,
     getTeamFromUrl,
     getTeamShortcuts,
+    getShortcutIcon,
     isEsaUrl,
     matchesShortcut,
     normalizeUrl,
+    normalizeIconText,
     PRIMARY_ICON_COUNT,
     renderIcon,
+    renderShortcutIcon,
     reorderShortcuts,
     sanitizeTitle,
     SHORTCUT_KIND,

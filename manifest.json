@@ -3,7 +3,7 @@
   "name": "esa マルチショートカット",
   "version": "0.1.0",
   "description": "esa.io のサイドバーに複数のカスタムショートカットを追加します。",
-  "permissions": ["storage", "tabs"],
+  "permissions": ["storage", "tabs", "clipboardWrite"],
   "host_permissions": ["https://*.esa.io/*"],
   "content_scripts": [
     {

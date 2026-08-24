@@ -6,7 +6,11 @@
 
   const IDS = {
     actionButton: "esa-shortcuts-action-button",
+    actionItem: "esa-shortcuts-action-item",
+    copyMarkdownButton: "esa-shortcuts-copy-markdown-button",
+    copyMarkdownItem: "esa-shortcuts-copy-markdown-item",
     fallbackAction: "esa-shortcuts-floating-action",
+    viewerActionRow: "esa-shortcuts-viewer-action-row",
     modalRoot: "esa-shortcuts-modal-root",
     manageModalRoot: "esa-shortcuts-manage-modal-root"
   };
@@ -39,6 +43,7 @@
   };
 
   const state = {
+    copyFeedbackTimer: 0,
     currentTarget: null,
     ensureTimer: 0,
     hrefPollTimer: 0,
@@ -235,6 +240,14 @@
     return ICON_CLASS_BY_KEY[iconKey] || ICON_CLASS_BY_KEY[common.DEFAULT_ICON_KEY];
   }
 
+  function renderShortcutPageIcon(shortcut, baseClass) {
+    const icon = common.getShortcutIcon(shortcut);
+    if (icon.type === common.ICON_TYPE.text) {
+      return `<span class="${baseClass} esa-shortcuts-text-icon" data-icon-length="${icon.textLength}" aria-hidden="true">${escapeHtml(icon.text)}</span>`;
+    }
+    return `<i class="${baseClass} ${getSidebarIconClass(icon.key)}" aria-hidden="true"></i>`;
+  }
+
   function createSidebarShortcutItem(shortcut) {
     const item = document.createElement("li");
     const isCurrent = common.matchesShortcut(shortcut, state.currentTarget);
@@ -245,7 +258,7 @@
     const currentAttribute = isCurrent ? ' aria-current="page"' : "";
     item.innerHTML = `
       <a class="navbar-side__link esa-shortcuts-nav-link" href="${shortcut.url}"${currentAttribute}>
-        <i class="navbar-side__icon esa-shortcuts-nav-icon ${getSidebarIconClass(shortcut.iconKey)}" aria-hidden="true"></i><span class="navbar-side__label esa-shortcuts-nav-label" title="${escapeHtml(shortcut.title)}">${escapeHtml(shortcut.title)}</span>
+        ${renderShortcutPageIcon(shortcut, "navbar-side__icon esa-shortcuts-nav-icon")}<span class="navbar-side__label esa-shortcuts-nav-label" title="${escapeHtml(shortcut.title)}">${escapeHtml(shortcut.title)}</span>
       </a>
     `;
 
@@ -257,7 +270,7 @@
       ? `${state.currentTarget.kind}:${state.currentTarget.matchKey}`
       : "";
     const items = state.shortcuts
-      .map((shortcut) => `${shortcut.id}:${shortcut.title}:${shortcut.iconKey}:${shortcut.url}`)
+      .map((shortcut) => `${shortcut.id}:${shortcut.title}:${shortcut.iconType}:${shortcut.iconKey}:${shortcut.iconText}:${shortcut.url}`)
       .join("|");
     return `${items}#${targetKey}`;
   }
@@ -304,7 +317,7 @@
     }
 
     if (state.currentTarget.kind === common.SHORTCUT_KIND.page) {
-      return document.querySelector(".layout-post__header .post-title");
+      return document.getElementById(IDS.actionItem);
     }
 
     if (state.currentTarget.kind === common.SHORTCUT_KIND.category) {
@@ -324,12 +337,18 @@
     button.type = "button";
     button.className = className;
     button.innerHTML = '<i class="fa-regular fa-bookmark" aria-hidden="true"></i>';
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openEditor();
-    });
+    button.addEventListener("click", handleShortcutActionClick);
     return button;
+  }
+
+  function handleShortcutActionClick(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      openEditor();
+    } catch (error) {
+      console.error("[esa-shortcuts] Failed to open shortcut editor", error);
+    }
   }
 
   function updateActionButton(button) {
@@ -340,17 +359,235 @@
     const currentShortcut = getCurrentShortcut();
     const isSaved = Boolean(currentShortcut);
     const label = isSaved ? state.currentTarget.editLabel : state.currentTarget.addLabel;
+    const renderSignature = `${state.currentTarget.kind}:${isSaved ? "saved" : "unsaved"}`;
+    if (button.dataset.renderSignature === renderSignature) {
+      return;
+    }
+    button.dataset.renderSignature = renderSignature;
     button.setAttribute("aria-label", label);
-    button.setAttribute("title", label);
     button.classList.toggle("is-saved", isSaved);
     button.classList.toggle("is-page", state.currentTarget.kind === common.SHORTCUT_KIND.page);
     button.classList.toggle("is-category", state.currentTarget.kind === common.SHORTCUT_KIND.category);
-    button.innerHTML = `<i class="${isSaved ? "fa-solid" : "fa-regular"} fa-bookmark" aria-hidden="true"></i>`;
+    if (state.currentTarget.kind === common.SHORTCUT_KIND.page) {
+      button.removeAttribute("title");
+      const visibleLabel = isSaved ? "ショートカット編集" : "ショートカット追加";
+      button.innerHTML = `
+        <i class="viewer-action__icon ${isSaved ? "fa-solid" : "fa-regular"} fa-bookmark" aria-hidden="true"></i>
+        <span class="viewer-action__name">${visibleLabel}</span>
+      `;
+    } else {
+      button.setAttribute("title", label);
+      button.innerHTML = `<i class="${isSaved ? "fa-solid" : "fa-regular"} fa-bookmark" aria-hidden="true"></i>`;
+    }
   }
 
   function removeActionButtons() {
     document.getElementById(IDS.actionButton)?.remove();
+    removeCopyMarkdownButton();
     removeFloatingAction();
+  }
+
+  function getMarkdownUrl() {
+    const postNumber = state.currentTarget?.postNumber;
+    if (!postNumber) {
+      return "";
+    }
+
+    const markdownLink = [...document.querySelectorAll("a[href]")].find((link) => {
+      try {
+        const url = new URL(link.getAttribute("href"), location.href);
+        return url.origin === location.origin && url.pathname === `/posts/${postNumber}.md`;
+      } catch (error) {
+        return false;
+      }
+    });
+
+    return markdownLink
+      ? new URL(markdownLink.getAttribute("href"), location.href).toString()
+      : new URL(`/posts/${postNumber}.md`, location.origin).toString();
+  }
+
+  async function writeClipboardText(text) {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch (error) {
+        // Fall back for environments where the async Clipboard API is unavailable or denied.
+      }
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand("copy");
+    textarea.remove();
+    if (!copied) {
+      throw new Error("Clipboard write failed");
+    }
+  }
+
+  function setCopyMarkdownButtonState(button, status) {
+    const settings = {
+      idle: {
+        icon: "fa-regular fa-clipboard",
+        label: "Markdownをコピー",
+        visibleLabel: "Markdownコピー"
+      },
+      loading: {
+        icon: "fa-solid fa-spinner fa-spin",
+        label: "Markdownを取得中",
+        visibleLabel: "取得中"
+      },
+      copied: {
+        icon: "fa-solid fa-check",
+        label: "Markdownをコピーしました",
+        visibleLabel: "コピー済み"
+      },
+      error: {
+        icon: "fa-solid fa-triangle-exclamation",
+        label: "Markdownをコピーできませんでした",
+        visibleLabel: "コピー失敗"
+      }
+    };
+    const setting = settings[status] || settings.idle;
+    button.classList.toggle("is-loading", status === "loading");
+    button.classList.toggle("is-copied", status === "copied");
+    button.classList.toggle("is-error", status === "error");
+    button.disabled = status === "loading";
+    button.setAttribute("aria-label", setting.label);
+    button.removeAttribute("title");
+    button.innerHTML = `
+      <i class="viewer-action__icon ${setting.icon}" aria-hidden="true"></i>
+      <span class="viewer-action__name">${setting.visibleLabel}</span>
+    `;
+  }
+
+  function scheduleCopyMarkdownButtonReset(button, delay) {
+    window.clearTimeout(state.copyFeedbackTimer);
+    state.copyFeedbackTimer = window.setTimeout(() => {
+      if (button.isConnected) {
+        setCopyMarkdownButtonState(button, "idle");
+      }
+    }, delay);
+  }
+
+  async function handleCopyMarkdown(event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const button = event.currentTarget;
+    const markdownUrl = getMarkdownUrl();
+    if (!markdownUrl) {
+      setCopyMarkdownButtonState(button, "error");
+      scheduleCopyMarkdownButtonReset(button, 3000);
+      return;
+    }
+
+    window.clearTimeout(state.copyFeedbackTimer);
+    setCopyMarkdownButtonState(button, "loading");
+
+    try {
+      const response = await fetch(markdownUrl, {
+        credentials: "same-origin",
+        headers: {
+          Accept: "text/x-markdown, text/plain;q=0.9, */*;q=0.1"
+        }
+      });
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok || contentType.includes("text/html")) {
+        throw new Error(`Markdown request failed: ${response.status}`);
+      }
+      await writeClipboardText(await response.text());
+      setCopyMarkdownButtonState(button, "copied");
+      scheduleCopyMarkdownButtonReset(button, 2000);
+    } catch (error) {
+      console.error("[esa-shortcuts] Failed to copy Markdown", error);
+      setCopyMarkdownButtonState(button, "error");
+      scheduleCopyMarkdownButtonReset(button, 3000);
+    }
+  }
+
+  function removeCopyMarkdownButton() {
+    window.clearTimeout(state.copyFeedbackTimer);
+    document.getElementById(IDS.copyMarkdownButton)?.remove();
+  }
+
+  function ensureCopyMarkdownButton() {
+    const isPost = state.currentTarget?.kind === common.SHORTCUT_KIND.page;
+    const anchor = isPost ? document.getElementById(IDS.copyMarkdownItem) : null;
+    if (!anchor) {
+      removeCopyMarkdownButton();
+      return;
+    }
+
+    let button = document.getElementById(IDS.copyMarkdownButton);
+    if (!button) {
+      button = document.createElement("button");
+      button.id = IDS.copyMarkdownButton;
+      button.type = "button";
+      button.className = "viewer-action__button esa-shortcuts-viewer-action-button esa-shortcuts-copy-markdown-action";
+      button.setAttribute("aria-live", "polite");
+      button.addEventListener("click", handleCopyMarkdown);
+      setCopyMarkdownButtonState(button, "idle");
+    }
+
+    if (button.parentElement !== anchor) {
+      anchor.appendChild(button);
+    }
+  }
+
+  function ensurePostViewerActions() {
+    const isPost = state.currentTarget?.kind === common.SHORTCUT_KIND.page;
+    const list = isPost
+      ? document.querySelector(".layout-post__header ul.viewer-action")
+      : null;
+    let actionItem = document.getElementById(IDS.actionItem);
+    let copyItem = document.getElementById(IDS.copyMarkdownItem);
+    let actionRow = document.getElementById(IDS.viewerActionRow);
+
+    if (!list) {
+      actionItem?.remove();
+      copyItem?.remove();
+      actionRow?.remove();
+      return;
+    }
+
+    if (!actionRow) {
+      actionRow = document.createElement("li");
+      actionRow.id = IDS.viewerActionRow;
+      actionRow.className = "esa-shortcuts-viewer-action-row";
+    }
+    if (!actionItem) {
+      actionItem = document.createElement("div");
+      actionItem.id = IDS.actionItem;
+      actionItem.className = "viewer-action__item esa-shortcuts-viewer-action-item";
+    }
+    if (!copyItem) {
+      copyItem = document.createElement("div");
+      copyItem.id = IDS.copyMarkdownItem;
+      copyItem.className = "viewer-action__item esa-shortcuts-viewer-action-item";
+    }
+
+    if (
+      actionRow.parentElement !== list ||
+      actionRow.nextElementSibling
+    ) {
+      list.appendChild(actionRow);
+    }
+    if (
+      actionItem.parentElement !== actionRow ||
+      copyItem.parentElement !== actionRow ||
+      actionItem.nextElementSibling !== copyItem ||
+      copyItem.nextElementSibling
+    ) {
+      actionRow.append(actionItem, copyItem);
+    }
   }
 
   function ensurePageAction() {
@@ -369,7 +606,10 @@
 
     removeFloatingAction();
 
-    button = button || createActionButton(IDS.actionButton, "esa-shortcuts-inline-action");
+    const buttonClassName = state.currentTarget.kind === common.SHORTCUT_KIND.page
+      ? "viewer-action__button esa-shortcuts-viewer-action-button"
+      : "esa-shortcuts-inline-action";
+    button = button || createActionButton(IDS.actionButton, buttonClassName);
     updateActionButton(button);
 
     if (button.parentElement !== anchor) {
@@ -398,13 +638,17 @@
     }
   }
 
-  function renderIconOptions(selectedIconKey) {
+  function renderIconOptions(selectedIconKey, selectedIconType, selectedIconText) {
     const selected = common.getIcon(selectedIconKey);
+    const isTextSelected = selectedIconType === common.ICON_TYPE.text;
+    const textValue = common.cleanIconText(selectedIconText);
+    const textPreview = common.normalizeIconText(textValue) || "字";
+    const textLength = common.getIconTextLength(textPreview);
     const primary = common.ICONS.slice(0, common.PRIMARY_ICON_COUNT);
     const extras = common.ICONS.slice(common.PRIMARY_ICON_COUNT);
-    const selectedIsExtra = extras.some((icon) => icon.key === selected.key);
+    const selectedIsExtra = !isTextSelected && extras.some((icon) => icon.key === selected.key);
     const toHtml = (icon) => {
-      const checked = icon.key === selected.key ? "checked" : "";
+      const checked = !isTextSelected && icon.key === selected.key ? "checked" : "";
       return `
         <label class="esa-shortcuts-icon-option">
           <input type="radio" name="iconKey" value="${icon.key}" ${checked}>
@@ -413,9 +657,22 @@
         </label>
       `;
     };
+    const textCard = `
+      <div class="esa-shortcuts-custom-icon-card">
+        <label class="esa-shortcuts-custom-icon-selector">
+          <input type="radio" name="iconKey" value="${common.TEXT_ICON_KEY}" ${isTextSelected ? "checked" : ""}>
+          <span class="esa-shortcuts-icon-option-preview"><span class="esa-shortcuts-text-icon" data-role="custom-icon-option-preview" data-icon-length="${textLength}" aria-hidden="true">${escapeHtml(textPreview)}</span></span>
+          <span class="esa-shortcuts-icon-option-label">文字</span>
+        </label>
+        <label class="esa-shortcuts-custom-icon-input">
+          <input type="text" name="iconText" value="${escapeHtml(textValue)}" autocomplete="off" maxlength="64" placeholder="例: 開、HR、API、🚀" aria-label="文字アイコン">
+          <small>1〜${common.MAX_ICON_TEXT_LENGTH}文字・絵文字可</small>
+        </label>
+      </div>
+    `;
     const toggleLabel = selectedIsExtra ? "閉じる" : "もっと見る";
     return `
-      <div class="esa-shortcuts-icon-grid-primary">${primary.map(toHtml).join("")}</div>
+      <div class="esa-shortcuts-icon-grid-primary">${primary.map(toHtml).join("")}${textCard}</div>
       <div class="esa-shortcuts-icon-grid-extras${selectedIsExtra ? " is-expanded" : ""}">${extras.map(toHtml).join("")}</div>
       <button type="button" class="esa-shortcuts-icon-toggle" data-action="toggle-icons" aria-expanded="${selectedIsExtra}">${toggleLabel}</button>
     `;
@@ -445,7 +702,7 @@
             <span class="esa-shortcuts-preview" data-role="title-preview" aria-live="polite">
               <span class="esa-shortcuts-preview-label">サイドバー表示プレビュー</span>
               <span class="esa-shortcuts-preview-frame" data-role="title-preview-frame">
-                <i class="esa-shortcuts-preview-icon" data-role="title-preview-icon" aria-hidden="true"></i>
+                <span class="esa-shortcuts-preview-icon" data-role="title-preview-icon" aria-hidden="true"></span>
                 <span class="esa-shortcuts-preview-text" data-role="title-preview-text"></span>
               </span>
               <span class="esa-shortcuts-preview-warning" data-role="title-preview-warning" hidden>サイドバー幅を超えるため末尾が省略されます</span>
@@ -460,6 +717,7 @@
             <div class="esa-shortcuts-icon-grid"></div>
           </fieldset>
           <div class="esa-shortcuts-form-actions">
+            <button type="button" class="esa-shortcuts-danger" data-action="delete-shortcut" hidden>削除</button>
             <button type="button" class="esa-shortcuts-secondary" data-action="close-modal">キャンセル</button>
             <button type="submit" class="esa-shortcuts-primary">保存</button>
           </div>
@@ -472,7 +730,26 @@
     });
     const form = root.querySelector("form");
     form.addEventListener("submit", handleSubmit);
-    form.addEventListener("input", () => updateTitlePreview(root));
+    root.querySelector("[data-action='delete-shortcut']").addEventListener("click", handleEditorDelete);
+    form.addEventListener("input", (event) => {
+      if (event.target.matches('input[name="iconText"]')) {
+        const textIconRadio = form.querySelector(`input[name="iconKey"][value="${common.TEXT_ICON_KEY}"]`);
+        if (textIconRadio) {
+          textIconRadio.checked = true;
+        }
+      }
+      updateTitlePreview(root);
+    });
+    form.addEventListener("focusin", (event) => {
+      if (!event.target.matches('input[name="iconText"]')) {
+        return;
+      }
+      const textIconRadio = form.querySelector(`input[name="iconKey"][value="${common.TEXT_ICON_KEY}"]`);
+      if (textIconRadio) {
+        textIconRadio.checked = true;
+      }
+      updateTitlePreview(root);
+    });
     form.addEventListener("change", () => updateTitlePreview(root));
     form.addEventListener("click", (event) => {
       const toggle = event.target.closest("[data-action='toggle-icons']");
@@ -528,8 +805,35 @@
     );
     const iconInput = root.querySelector('input[name="iconKey"]:checked');
     const iconKey = iconInput ? iconInput.value : common.DEFAULT_ICON_KEY;
+    const customIconInput = root.querySelector('input[name="iconText"]');
+    const customOptionPreview = root.querySelector('[data-role="custom-icon-option-preview"]');
+    const isTextIcon = iconKey === common.TEXT_ICON_KEY;
+    const cleanIconText = common.cleanIconText(customIconInput?.value);
+    const iconTextLength = common.getIconTextLength(cleanIconText);
+    const previewIconText = common.normalizeIconText(cleanIconText) || "字";
 
-    iconElement.className = `esa-shortcuts-preview-icon ${getSidebarIconClass(iconKey)}`;
+    if (customIconInput) {
+      customIconInput.required = isTextIcon;
+      customIconInput.setCustomValidity(
+        isTextIcon && (iconTextLength < 1 || iconTextLength > common.MAX_ICON_TEXT_LENGTH)
+          ? `文字アイコンは1〜${common.MAX_ICON_TEXT_LENGTH}文字で入力してください。`
+          : ""
+      );
+    }
+    if (customOptionPreview) {
+      customOptionPreview.textContent = previewIconText;
+      customOptionPreview.dataset.iconLength = String(common.getIconTextLength(previewIconText));
+    }
+
+    if (isTextIcon) {
+      iconElement.className = "esa-shortcuts-preview-icon esa-shortcuts-text-icon";
+      iconElement.textContent = previewIconText;
+      iconElement.dataset.iconLength = String(common.getIconTextLength(previewIconText));
+    } else {
+      iconElement.className = `esa-shortcuts-preview-icon ${getSidebarIconClass(iconKey)}`;
+      iconElement.textContent = "";
+      delete iconElement.dataset.iconLength;
+    }
     textElement.textContent = rawTitle || "（未入力）";
     frame.style.width = `${Math.round(getSidebarItemWidth())}px`;
 
@@ -540,6 +844,7 @@
   function getFormFields(form) {
     return {
       iconKey: () => form.querySelector('input[name="iconKey"]:checked'),
+      iconText: form.elements.namedItem("iconText"),
       shortcutId: form.elements.namedItem("shortcutId"),
       title: form.elements.namedItem("title"),
       url: form.elements.namedItem("url")
@@ -623,7 +928,7 @@
               </button>
             </div>
             <a class="esa-shortcuts-manage-link" href="${shortcut.url}">
-              <i class="esa-shortcuts-manage-icon ${getSidebarIconClass(shortcut.iconKey)}" aria-hidden="true"></i>
+              ${renderShortcutPageIcon(shortcut, "esa-shortcuts-manage-icon")}
               <span class="esa-shortcuts-manage-text">
                 <strong>${escapeHtml(shortcut.title)}</strong>
                 <small><span class="esa-shortcuts-manage-kind">${kindLabel}</span>${escapeHtml(target)}</small>
@@ -704,7 +1009,9 @@
     if (!state.currentTarget) {
       return;
     }
-    const iconKey = currentShortcut ? currentShortcut.iconKey : state.currentTarget.defaultIconKey;
+    const shortcutIcon = currentShortcut
+      ? common.getShortcutIcon(currentShortcut)
+      : common.getShortcutIcon({ iconKey: state.currentTarget.defaultIconKey });
     fields.shortcutId.value = currentShortcut ? currentShortcut.id : "";
     fields.title.value = currentShortcut
       ? currentShortcut.title
@@ -713,11 +1020,45 @@
     root.querySelector(".esa-shortcuts-modal-title").textContent = currentShortcut
       ? "ショートカットを編集"
       : "ショートカットを追加";
-    root.querySelector(".esa-shortcuts-icon-grid").innerHTML = renderIconOptions(iconKey);
+    const deleteButton = root.querySelector("[data-action='delete-shortcut']");
+    deleteButton.hidden = !currentShortcut;
+    deleteButton.disabled = false;
+    root.querySelector(".esa-shortcuts-icon-grid").innerHTML = renderIconOptions(
+      shortcutIcon.key,
+      shortcutIcon.type,
+      shortcutIcon.text
+    );
     updateTitlePreview(root);
     root.classList.add("is-open");
     fields.title.focus();
     fields.title.select();
+  }
+
+  async function handleEditorDelete(event) {
+    const button = event.currentTarget;
+    const root = button.closest(".esa-shortcuts-modal-root");
+    const form = root?.querySelector("form");
+    const shortcutId = form?.elements.namedItem("shortcutId")?.value;
+    const shortcut = state.shortcuts.find((item) => item.id === shortcutId);
+    if (!shortcut || button.disabled) {
+      return;
+    }
+    if (!window.confirm(`「${shortcut.title}」を削除しますか？`)) {
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      await common.deleteShortcut(state.team, shortcut.id);
+      await refreshState();
+      ensureUi();
+      closeEditor();
+    } catch (error) {
+      console.error("[esa-shortcuts] Failed to delete shortcut", error);
+      window.alert("ショートカットを削除できませんでした。もう一度お試しください。");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function handleSubmit(event) {
@@ -727,9 +1068,13 @@
     if (!state.currentTarget) {
       return;
     }
+    const selectedIconKey = fields.iconKey() ? fields.iconKey().value : common.DEFAULT_ICON_KEY;
+    const isTextIcon = selectedIconKey === common.TEXT_ICON_KEY;
     const payload = {
       id: fields.shortcutId.value,
-      iconKey: fields.iconKey() ? fields.iconKey().value : common.DEFAULT_ICON_KEY,
+      iconType: isTextIcon ? common.ICON_TYPE.text : common.ICON_TYPE.preset,
+      iconKey: isTextIcon ? "" : selectedIconKey,
+      iconText: isTextIcon ? common.cleanIconText(fields.iconText?.value) : "",
       title: fields.title.value,
       url: fields.url.value,
       kind: state.currentTarget.kind,
@@ -749,7 +1094,9 @@
   function ensureUi() {
     state.currentTarget = deriveCurrentTarget();
     ensureSidebarShortcuts();
+    ensurePostViewerActions();
     ensurePageAction();
+    ensureCopyMarkdownButton();
   }
 
   async function handleLocationChange() {

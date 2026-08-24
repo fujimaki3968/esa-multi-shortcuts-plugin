@@ -1,5 +1,6 @@
 #esa-shortcuts-modal-root,
 #esa-shortcuts-action-button,
+#esa-shortcuts-copy-markdown-button,
 #esa-shortcuts-floating-action {
   box-sizing: border-box;
   font-family: inherit;
@@ -9,6 +10,35 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.esa-shortcuts-text-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.navbar-side__icon.esa-shortcuts-text-icon {
+  display: flex;
+  height: 30px;
+}
+
+.navbar-side__icon.esa-shortcuts-text-icon[data-icon-length="1"] {
+  font-size: 24px;
+}
+
+.navbar-side__icon.esa-shortcuts-text-icon[data-icon-length="2"] {
+  font-size: 18px;
+}
+
+.navbar-side__icon.esa-shortcuts-text-icon[data-icon-length="3"] {
+  font-size: 14px;
 }
 
 .esa-shortcuts-inline-action,
@@ -57,9 +87,62 @@
   color: #fff;
 }
 
-.layout-post__header .post-title > .esa-shortcuts-inline-action {
-  margin-left: 8px;
-  vertical-align: middle;
+.esa-shortcuts-viewer-action-button.is-saved .viewer-action__icon,
+.esa-shortcuts-copy-markdown-action.is-copied .viewer-action__icon {
+  color: #0a9b94;
+}
+
+.esa-shortcuts-viewer-action-button.is-saved .viewer-action__name,
+.esa-shortcuts-copy-markdown-action.is-copied .viewer-action__name {
+  color: #3c4a60;
+}
+
+.esa-shortcuts-copy-markdown-action.is-error .viewer-action__icon,
+.esa-shortcuts-copy-markdown-action.is-error .viewer-action__name {
+  color: #c74b50;
+}
+
+.esa-shortcuts-copy-markdown-action.is-loading {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.esa-shortcuts-viewer-action-row {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  flex-wrap: nowrap;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+
+.post-header .esa-shortcuts-viewer-action-item {
+  margin-top: 10px;
+}
+
+.post-header .esa-shortcuts-viewer-action-item .viewer-action__button {
+  white-space: nowrap;
+}
+
+.esa-shortcuts-viewer-action-button .viewer-action__icon,
+.esa-shortcuts-viewer-action-button .viewer-action__name {
+  pointer-events: none;
+}
+
+.esa-shortcuts-viewer-action-item:last-child {
+  border-right: 0;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 899px) {
+  .post-header .esa-shortcuts-viewer-action-item .viewer-action__name {
+    display: inline-block;
+  }
 }
 
 .category-heading__button-wrapper > .esa-shortcuts-inline-action {
@@ -214,6 +297,18 @@
   line-height: 1;
 }
 
+.esa-shortcuts-preview-icon.esa-shortcuts-text-icon[data-icon-length="1"] {
+  font-size: 18px;
+}
+
+.esa-shortcuts-preview-icon.esa-shortcuts-text-icon[data-icon-length="2"] {
+  font-size: 14px;
+}
+
+.esa-shortcuts-preview-icon.esa-shortcuts-text-icon[data-icon-length="3"] {
+  font-size: 11px;
+}
+
 .esa-shortcuts-preview-text {
   display: block;
   max-width: 100%;
@@ -283,6 +378,22 @@
   width: 20px;
   text-align: center;
   color: rgba(60, 74, 96, 0.7);
+}
+
+.esa-shortcuts-manage-icon.esa-shortcuts-text-icon {
+  flex: 0 0 20px;
+}
+
+.esa-shortcuts-manage-icon.esa-shortcuts-text-icon[data-icon-length="1"] {
+  font-size: 16px;
+}
+
+.esa-shortcuts-manage-icon.esa-shortcuts-text-icon[data-icon-length="2"] {
+  font-size: 12px;
+}
+
+.esa-shortcuts-manage-icon.esa-shortcuts-text-icon[data-icon-length="3"] {
+  font-size: 10px;
 }
 
 .esa-shortcuts-manage-text {
@@ -458,10 +569,86 @@
   line-height: 1;
 }
 
+.esa-shortcuts-icon-option-preview .esa-shortcuts-text-icon[data-icon-length="1"] {
+  font-size: 20px;
+}
+
+.esa-shortcuts-icon-option-preview .esa-shortcuts-text-icon[data-icon-length="2"] {
+  font-size: 15px;
+}
+
+.esa-shortcuts-icon-option-preview .esa-shortcuts-text-icon[data-icon-length="3"] {
+  font-size: 12px;
+}
+
 .esa-shortcuts-icon-option-label {
   font-size: 11px;
   font-weight: 700;
   color: rgba(60, 74, 96, 0.72);
+}
+
+.esa-shortcuts-custom-icon-card {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.esa-shortcuts-custom-icon-card:has(.esa-shortcuts-custom-icon-selector input:checked) {
+  border-color: rgba(10, 155, 148, 0.45);
+  background: #f6fbfb;
+}
+
+.esa-shortcuts-custom-icon-selector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  color: rgba(60, 74, 96, 0.72);
+  cursor: pointer;
+}
+
+.esa-shortcuts-custom-icon-selector input {
+  display: none;
+}
+
+.esa-shortcuts-custom-icon-input {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.esa-shortcuts-custom-icon-input input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #3c4a60;
+  font-size: 14px;
+}
+
+.esa-shortcuts-custom-icon-input input:focus {
+  border-color: rgba(10, 155, 148, 0.55);
+  outline: 2px solid rgba(10, 155, 148, 0.12);
+}
+
+.esa-shortcuts-custom-icon-input input:invalid {
+  border-color: #c74b50;
+}
+
+.esa-shortcuts-custom-icon-input small {
+  color: rgba(60, 74, 96, 0.62);
+  font-size: 11px;
+  font-weight: 400;
 }
 
 .esa-shortcuts-form-actions {
@@ -471,13 +658,33 @@
 }
 
 .esa-shortcuts-primary,
-.esa-shortcuts-secondary {
+.esa-shortcuts-secondary,
+.esa-shortcuts-danger {
   min-height: 34px;
   padding: 0 14px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.esa-shortcuts-danger {
+  margin-right: auto;
+  border: 1px solid rgba(196, 60, 60, 0.28);
+  background: #fff;
+  color: #c43c3c;
+}
+
+.esa-shortcuts-danger:hover,
+.esa-shortcuts-danger:focus {
+  border-color: #c43c3c;
+  background: #c43c3c;
+  color: #fff;
+}
+
+.esa-shortcuts-danger:disabled {
+  cursor: wait;
+  opacity: 0.58;
 }
 
 .esa-shortcuts-primary {

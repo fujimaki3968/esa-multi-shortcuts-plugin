@@ -70,13 +70,17 @@
     elements.editorForm.reset();
   }
 
-  function renderIconOptions(selectedIconKey) {
+  function renderIconOptions(selectedIconKey, selectedIconType, selectedIconText) {
     const selected = common.getIcon(selectedIconKey);
+    const isTextSelected = selectedIconType === common.ICON_TYPE.text;
+    const textValue = common.cleanIconText(selectedIconText);
+    const textPreview = common.normalizeIconText(textValue) || "字";
+    const textLength = common.getIconTextLength(textPreview);
     const primary = common.ICONS.slice(0, common.PRIMARY_ICON_COUNT);
     const extras = common.ICONS.slice(common.PRIMARY_ICON_COUNT);
-    const selectedIsExtra = extras.some((icon) => icon.key === selected.key);
+    const selectedIsExtra = !isTextSelected && extras.some((icon) => icon.key === selected.key);
     const toHtml = (icon) => {
-      const checked = icon.key === selected.key ? "checked" : "";
+      const checked = !isTextSelected && icon.key === selected.key ? "checked" : "";
       return `
         <label class="popup-icon-option">
           <input type="radio" name="iconKey" value="${icon.key}" ${checked}>
@@ -85,12 +89,54 @@
         </label>
       `;
     };
+    const textCard = `
+      <div class="popup-custom-icon-card">
+        <label class="popup-custom-icon-selector">
+          <input type="radio" name="iconKey" value="${common.TEXT_ICON_KEY}" ${isTextSelected ? "checked" : ""}>
+          <span class="popup-icon-preview"><span class="esa-shortcuts-text-icon" data-role="custom-icon-option-preview" data-icon-length="${textLength}" aria-hidden="true">${escapeHtml(textPreview)}</span></span>
+          <span>文字</span>
+        </label>
+        <label class="popup-custom-icon-input">
+          <input type="text" name="iconText" value="${escapeHtml(textValue)}" autocomplete="off" maxlength="64" placeholder="例: 開、HR、API、🚀" aria-label="文字アイコン">
+          <small>1〜${common.MAX_ICON_TEXT_LENGTH}文字・絵文字可</small>
+        </label>
+      </div>
+    `;
     const toggleLabel = selectedIsExtra ? "閉じる" : "もっと見る";
     elements.iconGrid.innerHTML = `
-      <div class="popup-icon-grid-primary">${primary.map(toHtml).join("")}</div>
+      <div class="popup-icon-grid-primary">${primary.map(toHtml).join("")}${textCard}</div>
       <div class="popup-icon-grid-extras${selectedIsExtra ? " is-expanded" : ""}">${extras.map(toHtml).join("")}</div>
       <button type="button" class="popup-icon-toggle" data-action="toggle-icons" aria-expanded="${selectedIsExtra}">${toggleLabel}</button>
     `;
+    updateCustomIconEditor();
+  }
+
+  function updateCustomIconEditor(event) {
+    if (event?.target?.matches('input[name="iconText"]')) {
+      const textIconRadio = elements.iconGrid.querySelector(`input[name="iconKey"][value="${common.TEXT_ICON_KEY}"]`);
+      if (textIconRadio) {
+        textIconRadio.checked = true;
+      }
+    }
+    const selectedIcon = elements.iconGrid.querySelector('input[name="iconKey"]:checked');
+    const customInput = elements.iconGrid.querySelector('input[name="iconText"]');
+    const customPreview = elements.iconGrid.querySelector('[data-role="custom-icon-option-preview"]');
+    if (!customInput || !customPreview) {
+      return;
+    }
+
+    const isTextIcon = selectedIcon?.value === common.TEXT_ICON_KEY;
+    const cleanText = common.cleanIconText(customInput.value);
+    const textLength = common.getIconTextLength(cleanText);
+    const previewText = common.normalizeIconText(cleanText) || "字";
+    customInput.required = isTextIcon;
+    customInput.setCustomValidity(
+      isTextIcon && (textLength < 1 || textLength > common.MAX_ICON_TEXT_LENGTH)
+        ? `文字アイコンは1〜${common.MAX_ICON_TEXT_LENGTH}文字で入力してください。`
+        : ""
+    );
+    customPreview.textContent = previewText;
+    customPreview.dataset.iconLength = String(common.getIconTextLength(previewText));
   }
 
   function handleIconGridClick(event) {
@@ -138,7 +184,7 @@
         return `
           <li class="popup-item ${isEditing ? "is-editing" : ""}">
             <a class="popup-item-link" href="${shortcut.url}" target="_blank" rel="noreferrer">
-              <span class="popup-item-icon">${common.renderIcon(shortcut.iconKey)}</span>
+              <span class="popup-item-icon">${common.renderShortcutIcon(shortcut)}</span>
               <span class="popup-item-text">
                 <strong>${escapeHtml(shortcut.title)}</strong>
                 <small>
@@ -205,18 +251,25 @@
     fields.shortcutId.value = shortcut.id;
     fields.title.value = shortcut.title;
     fields.url.value = shortcut.url;
-    renderIconOptions(shortcut.iconKey);
+    const shortcutIcon = common.getShortcutIcon(shortcut);
+    renderIconOptions(shortcutIcon.key, shortcutIcon.type, shortcutIcon.text);
   }
 
   async function handleFormSubmit(event) {
     event.preventDefault();
     const fields = getEditorFields();
     const selectedIcon = elements.editorForm.querySelector('input[name="iconKey"]:checked');
+    const customIconInput = elements.editorForm.elements.namedItem("iconText");
+    const isTextIcon = selectedIcon?.value === common.TEXT_ICON_KEY;
+    const currentShortcut = getSelectedShortcuts().find((item) => item.id === fields.shortcutId.value);
     await common.upsertShortcut(state.selectedTeam, {
+      ...(currentShortcut || {}),
       id: fields.shortcutId.value,
       title: fields.title.value,
       url: fields.url.value,
-      iconKey: selectedIcon ? selectedIcon.value : common.DEFAULT_ICON_KEY
+      iconType: isTextIcon ? common.ICON_TYPE.text : common.ICON_TYPE.preset,
+      iconKey: isTextIcon ? "" : selectedIcon?.value || common.DEFAULT_ICON_KEY,
+      iconText: isTextIcon ? common.cleanIconText(customIconInput?.value) : ""
     });
     await loadState();
     openEditor(fields.shortcutId.value);
@@ -289,6 +342,9 @@
   elements.cancelEditButton.addEventListener("click", hideEditor);
   elements.shortcutList.addEventListener("click", handleListClick);
   elements.iconGrid.addEventListener("click", handleIconGridClick);
+  elements.iconGrid.addEventListener("focusin", updateCustomIconEditor);
+  elements.iconGrid.addEventListener("input", updateCustomIconEditor);
+  elements.iconGrid.addEventListener("change", updateCustomIconEditor);
   chrome.storage.onChanged.addListener(handleStorageChange);
 
   loadState();
